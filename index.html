@@ -1,46 +1,74 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>日本旅遊記帳趣</title>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 日文學習 App</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-      body {
-        font-family: 'Inter', system-ui, -apple-system, sans-serif;
-        background-color: #f3f4f6;
-      }
-      /* Custom Scrollbar for cleaner look */
-      ::-webkit-scrollbar {
-        width: 6px;
-      }
-      ::-webkit-scrollbar-track {
-        background: #f1f1f1;
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #cbd5e1;
-        border-radius: 3px;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: #94a3b8;
-      }
-    </style>
-  <script type="importmap">
-{
-  "imports": {
-    "react": "https://esm.sh/react@^19.2.3",
-    "react-dom/": "https://esm.sh/react-dom@^19.2.3/",
-    "react/": "https://esm.sh/react@^19.2.3/",
-    "@google/genai": "https://esm.sh/@google/genai@^1.35.0",
-    "lucide-react": "https://esm.sh/lucide-react@^0.562.0",
-    "recharts": "https://esm.sh/recharts@^3.6.0"
-  }
-}
-</script>
-<link rel="stylesheet" href="/index.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
-  <body>
-    <div id="root"></div>
-  <script type="module" src="/index.tsx"></script>
+<body class="bg-slate-50 p-5">
+    <h1 class="text-2xl font-bold text-center mb-5 text-indigo-600">Gemini 3 概念教學機</h1>
+    
+    <div class="flex gap-2 mb-5 overflow-x-auto">
+        <button onclick="fetchAI('N5')" class="bg-white border p-2 rounded shadow">N5</button>
+        <button onclick="fetchAI('N4')" class="bg-white border p-2 rounded shadow">N4</button>
+        <button onclick="fetchAI('N3')" class="bg-white border p-2 rounded shadow">N3</button>
+    </div>
+
+    <div id="content" class="bg-white p-6 rounded-2xl shadow-lg min-h-[200px] text-xl leading-loose">
+        等待生成...
+    </div>
+
+    <div id="tutor" class="mt-5 bg-indigo-900 text-white p-5 rounded-2xl hidden">
+        <h2 id="word" class="font-bold text-yellow-400"></h2>
+        <p id="explain" class="text-sm mt-2"></p>
+    </div>
+
+    <script>
+        const HF_TOKEN = "你的_HF_TOKEN_貼在這裡"; 
+
+        async function fetchAI(lvl) {
+            document.getElementById('content').innerText = "AI 撰寫中...";
+            const prompt = `Write 3 sentences in Japanese for JLPT ${lvl}. Only Japanese.`;
+            const res = await fetch("https://api-inference.huggingface.co/models/meta-llama/Llama-3-8B-Instruct", {
+                headers: { Authorization: `Bearer ${HF_TOKEN}` },
+                method: "POST", body: JSON.stringify({ inputs: prompt }),
+            });
+            const data = await res.json();
+            const text = data[0].generated_text.split("Japanese.")[1] || data[0].generated_text;
+            render(text.trim(), lvl);
+        }
+
+        function render(text, lvl) {
+            const div = document.getElementById('content');
+            div.innerHTML = "";
+            text.split("").forEach(char => {
+                const s = document.createElement('span');
+                s.innerText = char;
+                s.className = "cursor-pointer hover:text-blue-500";
+                s.onclick = () => explain(char, lvl);
+                div.appendChild(s);
+            });
+        }
+
+        async function explain(char, lvl) {
+            const tutor = document.getElementById('tutor');
+            tutor.classList.remove('hidden');
+            document.getElementById('word').innerText = char;
+            const prompt = `Explain Japanese char "${char}" in Trad. Chinese for ${lvl} student. 20 words.`;
+            const res = await fetch("https://api-inference.huggingface.co/models/meta-llama/Llama-3-8B-Instruct", {
+                headers: { Authorization: `Bearer ${HF_TOKEN}` },
+                method: "POST", body: JSON.stringify({ inputs: prompt }),
+            });
+            const data = await res.json();
+            const exp = data[0].generated_text.split("student.")[1] || data[0].generated_text;
+            document.getElementById('explain').innerText = exp;
+            
+            const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(char + "。" + exp)}&tl=zh-TW&client=tw-ob`;
+            new Audio(url).play();
+        }
+    </Face Token>
 </body>
 </html>
